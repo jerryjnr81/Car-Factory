@@ -24,8 +24,7 @@ const cars = [
   new Car("Lexus", "1FA6P8HF2B1004321", "ES 350", "Ash", 2025),
 ];
 
-// Fetch all cars
-app.get("/cars", (req, res) => {
+app.get("/", (req, res) => {
   res.json(cars);
 });
 
