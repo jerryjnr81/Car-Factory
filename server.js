@@ -1,119 +1,100 @@
-import express from "express";
-const app = express();
-const port = 1500;
-
-app.use(express.json());
+import express from 'express';
+import bodyParser from 'body-parser';
 
 class Car {
-  constructor(name, serialNumber, model, color, year) {
+  constructor(name, model, color, year, serialNumber) {
     this.name = name;
-    this.serialNumber = serialNumber;
     this.model = model;
     this.color = color;
     this.year = year;
+    this.serialNumber = serialNumber;
   }
 }
 
-const cars = [
-  new Car("Mercedes Benz", "WDBBA48D1HA071877", "GLK 350 4matic", "Black", 2025),
-  new Car("Lexus", "1FA6P8HF2B1004321", "ES 350", "Ash", 2025),
-];
-
-app.get("/", (req, res) => {
-  res.json(cars);
-});
-
-app.get("/create", (req, res) => {
-  res.send(`
-    <h1>Create a New Car</h1>
-    <form method="POST" action="/create">
-      <label>Brand Name: <input type="text" name="name" required /></label><br/>
-      <label>Serial Number: <input type="text" name="serialNumber" required /></label><br/>
-      <label>Model: <input type="text" name="model" required /></label><br/>
-      <label>Color: <input type="text" name="color" required /></label><br/>
-      <label>Year: <input type="number" name="year" required /></label><br/>
-      <button type="submit">Add Car</button>
-    </form>
-  `);
-});
-
-app.post("/create", (req, res) => {
-  const { name, serialNumber, model, color, year } = req.body;
-
-  const exists = cars.find(car => car.serialNumber === serialNumber);
-  if (exists) {
-    return res.send("A car with that serial number already exists.");
+class CarManager {
+  constructor() {
+    this.cars = [];
   }
 
-  const newCar = new Car(name, serialNumber, model, color, parseInt(year));
-  cars.push(newCar);
-  res.send("Car added successfully! <a href='/'>View all cars</a>");
-});
-
-
-app.get("/car/:serialNumber", (req, res) => {
-  const { serialNumber } = req.params;
-  const car = cars.find(c => c.serialNumber === serialNumber);
-
-  if (!car) {
-    return res.status(404).send("Car not found.");
+  createCar(data) {
+    const { name, model, color, year, serialNumber } = data;
+    if (this.getCarBySerialNumber(serialNumber)) {
+      return { error: 'Car with this serial number already exists.' };
+    }
+    const car = new Car(name, model, color, year, serialNumber);
+    this.cars.push(car);
+    return car;
   }
 
+  updateCar(serialNumber, updateData) {
+    const car = this.getCarBySerialNumber(serialNumber);
+    if (!car) return null;
+
+    car.name = updateData.name || car.name;
+    car.model = updateData.model || car.model;
+    car.color = updateData.color || car.color;
+    car.year = updateData.year || car.year;
+
+
+    return true;
+  }
+
+  deleteCar(serialNumber) {
+    const index = this.cars.findIndex(car => car.serialNumber === serialNumber);
+    if (index === -1) return false;
+    this.cars.splice(index, 1);
+    return true;
+  }
+
+  getCarBySerialNumber(serialNumber) {
+    return this.cars.find(car => car.serialNumber === serialNumber);
+  }
+
+  getAllCars() {
+    return this.cars;
+  }
+}
+
+const app = express();
+const CarManager = new CarManager();
+
+app.use(bodyParser.json());
+
+app.post('/create', (req, res) => {
+  const newCar = carManager.createCar(req.body);
+  if (newCar.error) return res.status(400).json({ error: newCar.error });
+  res.status(201).json(newCar);
+});
+
+app.put("/update", (req, res) => {
+    const serialNumber = req.query.serialNumber;
+    const updateCar = CarManager.updateCar(serialNumber, req.body);
+    if (!updateCar) return res.status(404).json({error: "Car Not Found"});
+    res.json(updateCar);
+});
+
+app.delete('/delete', (req, res) => {
+  const serialNumber = req.query.serialNumber;
+  const deleted = carManager.deleteCar(serialNumber);
+  if (!deleted) return res.status(404).json({ error: 'Car not found' });
+  res.json({ message: 'Car deleted successfully' });
+});
+
+app.get('/serialNumber/:serialNumber', (req, res) => {
+  const car = carManager.getCarBySerialNumber(req.params.serialNumber);
+  if (!car) return res.status(404).json({ error: 'Car not found' });
   res.json(car);
 });
-const updateCar = (req, res) => {
-  const { name, serialNumber, model, color, year } = req.body;
 
-  if (!serialNumber) {
-    return res
-      .status(404)
-      .json({ message: "serial number is required to update car." });
-  }
+app.get('/all', (req, res) => {
+  res.json(carManager.getAllCars());
+});
 
-  const car = cars.find((c) => c.serialNumber === serialNumber);
-  if (!car) {
-    return res.status(404).json({ message: "car not found" });
-  }
+app.get('/', (req, res) => {
+  res.send('Welcome to the Car Factory API!');
+});
 
-  if (name) car.name = name;
-  if (model) car.model = model;
-  if (color) car.color = color;
-  if (year) car.year = year;
-
-  res.status(200).json({ message: "car updated successfully.", car });
-};
-
-const deleteCar = (req, res) => {
-  const { serialNumber } = req.body;
-
-  const index = cars.findIndex((c) => c.serialNumber === serialNumber);
-  if (index == -1) {
-    return res.status(404).json({ message: "Car not found." });
-  }
-
-  const deleteCar = cars.splice(index, 1);
-  res
-    .status(200)
-    .json({ message: "Car deleted successful", car: deleteCar[0] });
-};
-
-const getCarBySerialNumber = (req, res) => {
-  const { serialNumber } = req.body;
-
-  if (!serialNumber) {
-    return res
-      .status(404)
-      .json({ message: "serial number is required to get car." });
-  }
-
-  const car = cars.find((c) => c.serialNumber === serialNumber);
-  if (!car) {
-    return res.status(404).json({ message: "car not found" });
-  }
-
-  res.status(200).json({ message: "car found successfully.", car });
-};
-
-app.listen(port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
+const PORT = 3000;
+app.listen(PORT, () => {
+  console.log(`Car API running on http://localhost:${PORT}`);
 });
