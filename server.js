@@ -39,6 +39,13 @@ class CarManager {
     return true;
   }
 
+  deleteCar(serialNumber) {
+    const index = this.cars.findIndex(car => car.serialNumber === serialNumber);
+    if (index === -1) return false;
+    this.cars.splice(index, 1);
+    return true;
+  }
+
   getCarBySerialNumber(serialNumber) {
     return this.cars.find(car => car.serialNumber === serialNumber);
   }
@@ -60,6 +67,18 @@ app.put("/update", (req, res) => {
     res.json(updateCar);
 });
 
+app.delete('/delete', (req, res) => {
+  const serialNumber = req.query.serialNumber;
+  const deleted = carManager.deleteCar(serialNumber);
+  if (!deleted) return res.status(404).json({ error: 'Car not found' });
+  res.json({ message: 'Car deleted successfully' });
+});
+
+app.get('/serialNumber/:serialNumber', (req, res) => {
+  const car = carManager.getCarBySerialNumber(req.params.serialNumber);
+  if (!car) return res.status(404).json({ error: 'Car not found' });
+  res.json(car);
+});
 
 const PORT = 3000;
 app.listen(PORT, () => {
