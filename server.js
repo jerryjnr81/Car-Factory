@@ -60,6 +60,12 @@ const CarManager = new CarManager();
 
 app.use(bodyParser.json());
 
+app.post('/create', (req, res) => {
+  const newCar = carManager.createCar(req.body);
+  if (newCar.error) return res.status(400).json({ error: newCar.error });
+  res.status(201).json(newCar);
+});
+
 app.put("/update", (req, res) => {
     const serialNumber = req.query.serialNumber;
     const updateCar = CarManager.updateCar(serialNumber, req.body);
@@ -80,7 +86,15 @@ app.get('/serialNumber/:serialNumber', (req, res) => {
   res.json(car);
 });
 
+app.get('/all', (req, res) => {
+  res.json(carManager.getAllCars());
+});
+
+app.get('/', (req, res) => {
+  res.send('Welcome to the Car Factory API!');
+});
+
 const PORT = 3000;
 app.listen(PORT, () => {
-  console.log(`🚗 Car API running on http://localhost:${PORT}`);
+  console.log(`Car API running on http://localhost:${PORT}`);
 });
