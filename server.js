@@ -1,5 +1,6 @@
 import express from 'express';
 import bodyParser from 'body-parser';
+const PORT = 3000;
 
 class Car {
   constructor(name, model, color, year, serialNumber) {
@@ -80,7 +81,7 @@ app.delete('/delete', (req, res) => {
   res.json({ message: 'Car deleted successfully' });
 });
 
-app.get('/serialNumber/:serialNumber', (req, res) => {
+app.get('/:serialNumber', (req, res) => {
   const car = carManager.getCarBySerialNumber(req.params.serialNumber);
   if (!car) return res.status(404).json({ error: 'Car not found' });
   res.json(car);
@@ -94,7 +95,7 @@ app.get('/', (req, res) => {
   res.send('Welcome to the Car Factory API!');
 });
 
-const PORT = 3000;
+
 app.listen(PORT, () => {
   console.log(`Car API running on http://localhost:${PORT}`);
 });
